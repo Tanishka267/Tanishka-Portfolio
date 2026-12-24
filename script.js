@@ -1,138 +1,102 @@
-```javascript
-// Typing Animation
-
-const text = [
-    "AI & Cybersecurity Intern",
-    "Python Developer",
-    "AWS Cloud Enthusiast",
-    "Problem Solver",
-    "Future Software Engineer"
+// Typing animation with a single, reliable timer loop.
+const roles = [
+  "AI & Machine Learning Enthusiast",
+  "Python Developer",
+  "Generative AI Explorer",
+  "Aspiring Software Engineer"
 ];
 
-let i = 0;
-let j = 0;
-let current = "";
-let isDeleting = false;
+const typingElement = document.getElementById("typing");
+let roleIndex = 0;
+let charIndex = 0;
+let deleting = false;
 
-function type() {
+function typeRole() {
+  if (!typingElement) return;
+  const role = roles[roleIndex];
+  typingElement.textContent = role.slice(0, charIndex);
 
-    current = text[i];
+  let delay = deleting ? 42 : 82;
+  if (!deleting && charIndex < role.length) {
+    charIndex++;
+  } else if (!deleting && charIndex === role.length) {
+    deleting = true;
+    delay = 1350;
+  } else if (deleting && charIndex > 0) {
+    charIndex--;
+  } else {
+    deleting = false;
+    roleIndex = (roleIndex + 1) % roles.length;
+    delay = 350;
+  }
+  window.setTimeout(typeRole, delay);
+}
+typeRole();
 
-    if (!isDeleting) {
-        j++;
-    } else {
-        j--;
-    }
+// Theme toggle. Preference is saved locally in the visitor's browser.
+const themeToggle = document.getElementById("themeToggle");
+const savedTheme = localStorage.getItem("tanishka-theme");
+if (savedTheme === "light") document.body.classList.add("light-mode");
 
-    document.getElementById("typing").textContent =
-        current.substring(0, j);
+function updateThemeButton() {
+  if (!themeToggle) return;
+  const light = document.body.classList.contains("light-mode");
+  themeToggle.textContent = light ? "☾" : "☼";
+  themeToggle.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme");
+}
+updateThemeButton();
 
-    if (!isDeleting && j === current.length) {
+themeToggle?.addEventListener("click", () => {
+  document.body.classList.toggle("light-mode");
+  localStorage.setItem("tanishka-theme", document.body.classList.contains("light-mode") ? "light" : "dark");
+  updateThemeButton();
+});
 
-        setTimeout(() => {
-            isDeleting = true;
-        }, 1200);
+// Mobile navigation.
+const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.getElementById("navLinks");
+menuToggle?.addEventListener("click", () => {
+  const open = navLinks.classList.toggle("open");
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.textContent = open ? "×" : "☰";
+});
+navLinks?.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", () => {
+    navLinks.classList.remove("open");
+    menuToggle?.setAttribute("aria-expanded", "false");
+    if (menuToggle) menuToggle.textContent = "☰";
+  });
+});
 
-    }
-
-    if (isDeleting && j === 0) {
-
-        isDeleting = false;
-        i++;
-
-        if (i === text.length) {
-            i = 0;
-        }
-
-    }
-
-    setTimeout(type, isDeleting ? 50 : 120);
+// Reveal content as it enters the viewport; show everything if unsupported.
+const revealItems = document.querySelectorAll(".reveal");
+if ("IntersectionObserver" in window) {
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  revealItems.forEach(item => revealObserver.observe(item));
+} else {
+  revealItems.forEach(item => item.classList.add("visible"));
 }
 
-type();
-
-
-// Dark / Light Mode
-
-const toggle = document.getElementById("themeToggle");
-
-toggle.addEventListener("click", () => {
-
-    document.body.classList.toggle("light-mode");
-
-    if (document.body.classList.contains("light-mode")) {
-        toggle.innerHTML = "☀️";
-    } else {
-        toggle.innerHTML = "🌙";
-    }
-
-});
-
-
-// Scroll Reveal Animation
-
-const observer = new IntersectionObserver((entries) => {
-
-    entries.forEach((entry) => {
-
-        if (entry.isIntersecting) {
-
-            entry.target.style.opacity = "1";
-            entry.target.style.transform = "translateY(0)";
-
-        }
-
+// Highlight the navigation item for the section currently in view.
+const sections = document.querySelectorAll("main section[id]");
+const sectionObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const activeId = entry.target.id;
+    navLinks?.querySelectorAll("a").forEach(link => {
+      link.classList.toggle("active", link.getAttribute("href") === `#${activeId}`);
     });
+  });
+}, { rootMargin: "-25% 0px -65% 0px" });
+sections.forEach(section => sectionObserver.observe(section));
 
-}, {
-    threshold: 0.1
-});
-
-const sections = document.querySelectorAll(
-    ".section, .project-card, .skill-card, .stat-card, .card"
-);
-
-sections.forEach((section) => {
-
-    section.style.opacity = "0";
-    section.style.transform = "translateY(40px)";
-    section.style.transition = "all 0.8s ease";
-
-    observer.observe(section);
-
-});
-
-
-// Navbar Active Link Highlight
-
-const navLinks = document.querySelectorAll("nav ul li a");
-
-window.addEventListener("scroll", () => {
-
-    let currentSection = "";
-
-    document.querySelectorAll("section").forEach((section) => {
-
-        const sectionTop = section.offsetTop - 150;
-
-        if (window.pageYOffset >= sectionTop) {
-            currentSection = section.getAttribute("id");
-        }
-
-    });
-
-    navLinks.forEach((link) => {
-
-        link.classList.remove("active");
-
-        if (
-            link.getAttribute("href") ===
-            "#" + currentSection
-        ) {
-            link.classList.add("active");
-        }
-
-    });
-
-});
-```
+// Current year in footer.
+const yearElement = document.getElementById("year");
+if (yearElement) yearElement.textContent = new Date().getFullYear();
